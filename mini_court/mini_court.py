@@ -138,6 +138,17 @@ class MiniCourt():
 
         return out
 
+    def draw_frame_mini_court(self, frame, player_positions=None, ball_positions=None):
+        frame = self.draw_background_rectangle(frame)
+        frame = self.draw_court(frame)
+        if player_positions:
+            for _, position in player_positions.items():
+                cv2.circle(frame, (int(position[0]), int(position[1])), 5, (0, 255, 0), -1)
+        if ball_positions:
+            for _, position in ball_positions.items():
+                cv2.circle(frame, (int(position[0]), int(position[1])), 5, (0, 255, 255), -1)
+        return frame
+
     def draw_mini_court(self,frames):
         output_frames = []
         for frame in frames:
@@ -212,7 +223,11 @@ class MiniCourt():
                 # Get Player height in pixels
                 frame_index_min = max(0, frame_num-20)
                 frame_index_max = min(len(player_boxes), frame_num+50)
-                bboxes_heights_in_pixels = [get_height_of_bbox(player_boxes[i][player_id]) for i in range (frame_index_min,frame_index_max)]
+                bboxes_heights_in_pixels = [
+                    get_height_of_bbox(player_boxes[i][player_id])
+                    for i in range(frame_index_min, frame_index_max)
+                    if player_id in player_boxes[i]
+                ]
                 max_player_height_in_pixels = max(bboxes_heights_in_pixels)
 
                 mini_court_player_position = self.get_mini_court_coordinates(foot_position,

@@ -1,0 +1,7 @@
+{
+  "video_fingerprint": "b163b7984ce8972122c847944074e86d9396f83e3fbe20a624afcd9e304983d5",
+  "model_fingerprint": "ddeaf0d952cd2656695ed497af2944609c19d13f4e2d6571ae1609f9559570ed",
+  "frame_count": 214,
+  "video_path": "input_video.mp4",
+  "model_path": "models/yolo5_last.pt"
+}

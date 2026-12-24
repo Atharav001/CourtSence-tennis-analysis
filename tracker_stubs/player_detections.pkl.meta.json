@@ -1,0 +1,7 @@
+{
+  "video_fingerprint": "b163b7984ce8972122c847944074e86d9396f83e3fbe20a624afcd9e304983d5",
+  "model_fingerprint": "194d7556696fd83e1e8cd22df63072bff202ca11e3ac63d24dc8e856adf8bbdc",
+  "frame_count": 214,
+  "video_path": "input_video.mp4",
+  "model_path": "yolov8x"
+}
