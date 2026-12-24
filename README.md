@@ -6,9 +6,11 @@ This project analyzes Tennis players in a video to measure their speed, ball sho
 
 ## Original and analyzed video
 
-[Watch the original clip](input_videos/input_video.mp4) · [Watch the final annotated video](output_videos/fresh-detections.mp4)
+**Left: original footage · Right: fresh YOLO detections and match stats**
 
-[![Animated preview of the fresh YOLO run showing player tracks, ball positions, mini court and speed estimates](output_videos/fresh-preview.gif)](output_videos/fresh-detections.mp4)
+![Synchronized replay of the same rally, with the original footage on the left and player tracks, ball positions, mini court and speed estimates on the right](output_videos/rally-comparison.gif)
+
+[Watch the full-resolution original](input_videos/input_video.mp4) · [Watch the full-resolution analysis](output_videos/fresh-detections.mp4)
 
 Both runs analyzed the same 214 frames at 1920 × 1080 and 30 fps. The fresh run recomputed both player and ball detections. Yellow ball boxes show direct detections. Orange boxes show estimated positions between detections.
 
