@@ -1,51 +1,64 @@
-
 # CourtSence-tennis-analysis
 
-## Introduction
-This project analyzes Tennis players in a video to measure their speed, ball shot speed and number of shots. This project will detect players and the tennis ball using YOLO and also utilizes CNNs to extract court keypoints. This hands on project is perfect for polishing your machine learning, and computer vision skills. 
+CourtSence follows two players and a tennis ball through a rally, projects their positions onto a mini court, and estimates movement speeds between candidate hits.
 
 ## Original and analyzed video
 
-**Left: original footage · Right: fresh YOLO detections and match stats**
+**Original footage on the left · Fresh YOLO detections on the right**
 
-![Synchronized replay of the same rally, with the original footage on the left and player tracks, ball positions, mini court and speed estimates on the right](output_videos/rally-comparison.gif)
+![Synchronized replay of the original rally and the analysis with player tracks, ball positions and speed estimates](output_videos/rally-comparison.gif)
 
-[Watch the full-resolution original](input_videos/input_video.mp4) · [Watch the full-resolution analysis](output_videos/fresh-detections.mp4)
+[Watch the original video](input_videos/input_video.mp4) · [Watch the annotated video at full resolution](output_videos/fresh-detections.mp4)
 
-Both runs analyzed the same 214 frames at 1920 × 1080 and 30 fps. The fresh run recomputed both player and ball detections. Yellow ball boxes show direct detections. Orange boxes show estimated positions between detections.
+## Development stages and technologies
 
-| Result | Bundled detection cache | Fresh YOLO run |
+| Stage | Implementation |
+|---|---|
+| 1. Track the players and ball | Ultralytics YOLOv8x tracks people across frames. A fine-tuned YOLOv5-family detector locates the ball. Detection caches let later stages run independently of YOLO. |
+| 2. Locate the court | A PyTorch and torchvision ResNet-50 predicts 14 court keypoints. The training notebook replaces the final layer with 28 outputs and uses mean squared error and Adam. The pipeline checks for camera cuts and drift so it can update the court mapping. |
+| 3. Build trajectories | The tracker uses proximity to court keypoints across the clip to select two player tracks. pandas fills missing positions. The video distinguishes observed ball positions in yellow from estimated ones in orange. |
+| 4. Identify candidate hits | The pipeline smooths the ball’s vertical position and looks for sustained direction changes. It reports the frame, timestamp and detection gap for each candidate. |
+| 5. Estimate speeds and render | Court dimensions and player-height estimates provide a scale for the mini court. Projected displacement and elapsed time give average speeds between successive candidate hits. OpenCV writes the annotated video frame by frame at the source frame rate. |
+
+## Performance benchmark
+
+The comparison uses the same 214-frame rally at 1920 × 1080 and 30 fps. One run loaded the bundled player and ball detections. The other ran both YOLO detectors from scratch.
+
+| Metric | Cached detections | Fresh detections |
 |---|---:|---:|
-| Frames with a ball detection | 94 / 214 (43.9%) | 96 / 214 (44.9%) |
-| Frames with an estimated ball position | 120 | 118 |
+| Frames with a direct ball detection | 94 / 214 (43.9%) | 96 / 214 (44.9%) |
+| Frames requiring an estimated ball position | 120 | 118 |
 | Candidate hits | 5 | 5 |
 | Candidates with a direct ball detection | 2 | 3 |
 
-Both runs flagged frames **11, 58, 95, 131 and 182** (zero-based). Fresh inference added ball detections at frames 90 and 95 and retained every previously detected frame. Across the 94 shared frames, ball centers shifted by a median of 0.08 pixels and a maximum of 0.36 pixels. Frame 95 now has a direct observation. Frames 58 and 131 still fall in gaps of four and seven frames. Candidate hits and on-screen speeds are estimates.
+Both runs flagged frames **11, 58, 95, 131 and 182** (counting from zero). Fresh inference added observations at frames 90 and 95. Across the 94 shared detections, the ball center shifted by a median of 0.08 pixels and a maximum of 0.36 pixels. Frame 131 falls in a seven-frame detection gap in both runs.
 
-Run the bundled clip from the project root with the cache or recompute both detectors. The fresh run needs the YOLO player weights and the tracking dependency `lap`.
+These figures measure coverage and repeatability on one clip. Hit accuracy requires labeled racket contacts. The speed overlay estimates displacement between hits and has not been validated against radar or player telemetry.
+
+## Run the analysis
+
+From the project root, retrieve the Git LFS ball weights and install the Python dependencies in your environment:
 
 ```sh
-python3 main.py --output output_videos/cached.avi
-python3 main.py --no-cache --output output_videos/fresh.avi
+git lfs pull
+python -m pip install torch torchvision ultralytics lap opencv-python pandas numpy
 ```
 
-## Models Used
-* YOLO v8 for player detection
-* Fine Tuned YOLO for tennis ball detection
-* Court Key point extraction
+To render the bundled clip using its saved detections:
 
-* Trained YOLOV5 model: https://drive.google.com/file/d/1UZwiG1jkWgce9lNhxJ2L0NVjX1vGM05U/view?usp=sharing
-* Trained tennis court key point model: https://drive.google.com/file/d/1QrTOF1ToQ4plsSZbkBs3zOLkVt3MBlta/view?usp=sharing
+```sh
+python main.py --output output_videos/cached.avi
+```
 
-## Training
-* Tennis ball detetcor with YOLO: training/tennis_ball_detector_training.ipynb
-* Tennis court keypoint with Pytorch: training/tennis_court_keypoints_training.ipynb
+To recompute both detectors, use the command below. Fresh player tracking requires the YOLOv8x weights. Use `--input path/to/clip.mp4` to select a different video.
 
-## Requirements
-* python3.8
-* ultralytics
-* pytroch
-* pandas
-* numpy 
-* opencv
+```sh
+python main.py --no-cache --output output_videos/fresh.avi
+```
+
+## Project resources and study material
+
+- **Ball detection.** The dataset export credits Viren Dhanwani’s tennis-ball detection project and lists 578 images with YOLO-format annotations under CC BY 4.0. [Dataset source](https://universe.roboflow.com/viren-dhanwani/tennis-ball-detection) · [Dataset credit](training/tennis-ball-detection-6/README.dataset.txt) · [Training notebook](training/tennis_ball_detector_training.ipynb)
+- **Court geometry.** The court notebook shows the ResNet-50 regression head, loss, optimizer and training procedure for predicting court coordinates. [Court keypoint notebook](training/tennis_court_keypoints_training.ipynb)
+- **Shot detection.** The exploratory notebook accompanies the trajectory analysis used to identify changes in ball direction. [Ball analysis notebook](analysis/ball_analysis.ipynb)
+- **Model checkpoints.** The original project documentation links these trained weights. [Ball detector weights](https://drive.google.com/file/d/1UZwiG1jkWgce9lNhxJ2L0NVjX1vGM05U/view?usp=sharing) · [Court keypoint weights](https://drive.google.com/file/d/1QrTOF1ToQ4plsSZbkBs3zOLkVt3MBlta/view?usp=sharing)
